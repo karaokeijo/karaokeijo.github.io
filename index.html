@@ -115,6 +115,9 @@
   .btn:hover{border-color:var(--muted)}
   .btn:active:not(:disabled){transform:scale(.97)}
   .btn:focus-visible,.res:focus-visible,#reactBar button:focus-visible{outline:2px solid var(--keijo);outline-offset:2px}
+  body.tv :focus{outline:3px solid var(--keijo)!important;outline-offset:3px}
+  body.tv .res:focus{background:var(--line)}
+  body.tvapp #fsBtn{display:none}
   .btn .ic{flex:none}
   .btn.sm .ic{width:16px;height:16px}
   .btn.primary{background:var(--keijo);color:var(--on-accent);border-color:var(--keijo)}
@@ -741,7 +744,7 @@
       width: '356', height: '200',
       playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
       events: {
-        onReady: () => { playerReady = true; if (pendingVideo) { loadVideo(pendingVideo.id, pendingVideo.auto); pendingVideo = null; } },
+        onReady: () => { try { player.getIframe().tabIndex = -1; } catch {} playerReady = true; if (pendingVideo) { loadVideo(pendingVideo.id, pendingVideo.auto); pendingVideo = null; } },
         onStateChange: e => {
           const playing = e.data === YT.PlayerState.PLAYING;
           $('#playBtn').innerHTML = playing ? IC.pause + 'Pausar' : IC.play + 'Tocar';
@@ -1509,6 +1512,91 @@
     if (e.key === 'f' || e.key === 'F') toggleFs();
   });
   window.addEventListener('resize', () => { curIdx = -2; if (tap) markTap(); });
+
+  // Controle remoto (Android TV, teclado): setas movem o foco entre os botões, OK aperta
+  const TV_UA = /KaraokeijoTV/.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv');
+  const tvMode = on => document.body.classList.toggle('tv', on);
+  if (TV_UA) { tvMode(true); document.body.classList.add('tvapp'); }
+  const NAV = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  const FOCUSABLE = 'button:not([disabled]),a[href],input:not([type=hidden]),textarea,select,[tabindex]:not([tabindex="-1"])';
+  const shown = el => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.visibility === 'hidden' || s.display === 'none') return false;
+    }
+    return true;
+  };
+  function navScope() {
+    if (tourOn()) return $('#tour');
+    if (!$('#party').classList.contains('hidden')) return $('#party');
+    const d = [...$$('.drawer')].find(x => !x.classList.contains('hidden'));
+    if (d) return d;
+    return document.body;
+  }
+  const inDrawerOrOverlay = el => el.closest('.drawer,#tour,#party');
+  function candidates(scope) {
+    return [...scope.querySelectorAll(FOCUSABLE)].filter(el => shown(el) && (scope !== document.body || !inDrawerOrOverlay(el)) && !el.closest('#playerBox'));
+  }
+  function firstIn(scope) {
+    const pref = scope === document.body ? ['#emptyAdd', '#playBtn', '#addBtn'] : [];
+    for (const s of pref) { const el = $(s); if (el && shown(el)) return el; }
+    return candidates(scope)[0];
+  }
+  function tvFocus(el) { if (!el) return; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  function move(dx, dy) {
+    const scope = navScope(), cur = document.activeElement;
+    if (!cur || cur === document.body || !scope.contains(cur) || !shown(cur)) { tvFocus(firstIn(scope)); return; }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of candidates(scope)) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+      // distância na direção pedida, contando a partir das bordas para itens lado a lado
+      const main = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : (dy > 0 ? b.top - a.bottom : a.top - b.bottom);
+      const ahead = dx ? (bx - ax) * dx : (by - ay) * dy;
+      if (ahead <= 4 || main < -Math.min(a.width, a.height) / 2) continue;
+      const side = dx ? Math.max(0, Math.abs(by - ay) - (a.height + b.height) / 2) : Math.max(0, Math.abs(bx - ax) - (a.width + b.width) / 2);
+      const score = Math.max(main, 0) + side * 3 + (dx ? Math.abs(by - ay) : Math.abs(bx - ax)) * 0.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) tvFocus(best);
+  }
+  // Voltar do controle: fecha o que estiver aberto; o app só sai quando não há nada pra fechar
+  window.__tvBack = () => {
+    if (tourOn()) { tourEnd(false); return true; }
+    if (partyOn) { endParty(false); return true; }
+    if (tap) { $('#tapCancel').click(); return true; }
+    if (startMode) { endStart(); return true; }
+    if ([...$$('.drawer')].some(d => !d.classList.contains('hidden'))) { closeDrawers(); setTimeout(() => tvFocus(firstIn(document.body)), 0); return true; }
+    return false;
+  };
+  // ao abrir um painel, o foco entra nele
+  new MutationObserver(() => {
+    if (!document.body.classList.contains('tv')) return;
+    const scope = navScope(), cur = document.activeElement;
+    if (scope !== document.body && (!cur || !scope.contains(cur))) setTimeout(() => { const s = navScope(); if (!s.contains(document.activeElement)) tvFocus(firstIn(s)); }, 60);
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('keydown', e => {
+    if (tourOn()) return;
+    const t = e.target, typing = t.matches && t.matches('input:not([type=range]),textarea');
+    const media = { MediaPlayPause: togglePlay, MediaPlay: togglePlay, MediaPause: togglePlay, MediaTrackNext: () => partyOn ? endParty(true) : next(false), MediaFastForward: () => nudge(0.5), MediaRewind: () => nudge(-0.5) }[e.key];
+    if (media) { e.preventDefault(); e.stopImmediatePropagation(); media(); return; }
+    const dir = NAV[e.key];
+    if (dir) {
+      if (tap || startMode) return;
+      if (typing && dir[0]) { const v = t.value || '', end = dir[0] > 0 ? t.selectionEnd === v.length : t.selectionStart === 0; if (!end) return; }
+      if (t.type === 'range' && dir[0]) return;
+      if (!document.body.classList.contains('tv')) tvMode(true);
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (document.body.classList.contains('idle') && (!document.activeElement || document.activeElement === document.body)) { tvFocus(firstIn(navScope())); return; }
+      move(dir[0], dir[1]);
+      return;
+    }
+    // OK/Enter num botão focado só aperta aquele botão (não dispara os atalhos gerais)
+    if ((e.key === 'Enter' || e.code === 'Space') && !typing && t !== document.body && t.matches && t.matches(FOCUSABLE)) e.stopImmediatePropagation();
+  }, true);
+  if (TV_UA) window.addEventListener('load', () => setTimeout(() => { if (!tourOn()) tvFocus(firstIn(navScope())); }, 400));
 
   const QS = new URLSearchParams(location.search);
   const ROOM = QS.get('sala');
