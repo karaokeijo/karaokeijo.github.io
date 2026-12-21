@@ -1,0 +1,45 @@
+name: APK Android TV
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-tv.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Gerar o APK
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Renomear
+        run: cp android/app/build/outputs/apk/release/app-release.apk karaokeijo-tv.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaokeijo-tv
+          path: karaokeijo-tv.apk
+
+      - name: Publicar versão
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tv-v${{ github.run_number }}
+          name: Karaokeijo TV ${{ github.run_number }}
+          body: Instale na TV pelo app Downloader com o endereço karaokeijo.github.io/tv
+          files: karaokeijo-tv.apk
+          make_latest: true
