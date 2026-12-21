@@ -38,9 +38,10 @@ public class MainActivity extends Activity {
         + "h1{font-size:40px;font-weight:600;margin:0 0 12px}p{font-size:22px;color:#bdb5a0;margin:0 0 32px}"
         + "button{font:inherit;font-size:22px;font-weight:600;background:#f5bf00;color:#141414;border:0;border-radius:10px;padding:16px 32px}"
         + "button:focus{outline:3px solid #fff4d6;outline-offset:4px}</style></head><body><div>"
-        + "<h1>Sem conexão</h1><p>Confira o Wi-Fi da TV e tente de novo</p>"
-        + "<button id='b' autofocus onclick=\"location.href='" + HOME + "'\">Tentar de novo</button></div>"
-        + "<script>document.getElementById('b').focus()</script></body></html>";
+        + "<h1>Sem conexão</h1><p>Confira o Wi-Fi da TV. O app tenta de novo sozinho.</p>"
+        + "<button id='b' autofocus onclick=\"location.href='" + HOME + "'\">Tentar agora</button>"
+        + "<p style='font-size:14px;margin-top:24px;opacity:.6'>%ERRO%</p></div>"
+        + "<script>document.getElementById('b').focus();setTimeout(function(){location.href='" + HOME + "'},8000)</script></body></html>";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,7 +87,10 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    view.loadDataWithBaseURL(HOME, OFFLINE_PAGE, "text/html", "utf-8", null);
+                    String why = "";
+                    if (Build.VERSION.SDK_INT >= 23) why = error.getErrorCode() + " " + error.getDescription();
+                    why = why.replace("<", "").replace(">", "") + " · " + request.getUrl().getPath();
+                    view.loadDataWithBaseURL(HOME, OFFLINE_PAGE.replace("%ERRO%", why), "text/html", "utf-8", null);
                 }
             }
         });
