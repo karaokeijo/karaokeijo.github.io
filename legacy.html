@@ -1039,7 +1039,7 @@ var __objRest = (source, exclude) => {
     if (!current || waiting) return true;
     if (partyOn || introDone) return false;
     const st = playerReady && player.getPlayerState ? player.getPlayerState() : -1;
-    return !!current.counted && [-1, 0, 5].includes(st);
+    return st === 0;
   }
   let swaps = 0, swapping = false;
   async function swapVideo(silent) {
