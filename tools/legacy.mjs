@@ -24,38 +24,45 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => {
     .replace(/min\(\s*([0-9.]+px)\s*,\s*[0-9.]+vw\s*\)/g, '$1')
     .replace(/max\(\s*[0-9.]+px\s*,\s*(calc\([^()]*\([^()]*\)[^()]*\))\s*\)/g, '$1')
     .replace(/color-mix\(in srgb,\s*(var\(--[\w-]+\))[^)]*\)/g, '$1');
+  // "gap" em flexbox só existe a partir do Chrome 84: vira margem entre os filhos (calculado uma vez, sem custo durante o uso)
+  css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+    const g = body.match(/(?:^|;)\s*gap:\s*([^;!]+)/);
+    if (!g || /display:\s*(inline-)?grid/.test(body) || /grid-template/.test(body)) return m;
+    const [rg, cg = rg] = g[1].trim().split(/\s+/);
+    const col = /flex-direction:\s*column/.test(body);
+    const val = col ? rg : cg;
+    if (!val || val === '0') return m;
+    const sels = sel.split(',').map(x => x.trim()).filter(Boolean);
+    // a regra nova fica logo depois da original, então vale nas mesmas larguras de tela (@media)
+    return m + sels.map(x => x + '>*+*').join(',') + '{' + (col ? 'margin-top:' + val + ';margin-left:0' : 'margin-left:' + val) + '}';
+  });
+  // menu do topo: no computador e na TV os botões ficam soltos dentro do cabeçalho
+  css += '\n@media (min-width:861px){.hnav>*+*{margin-top:0;margin-left:var(--s2)}}';
   return '<style>' + css + '</style>';
 });
 
-// 4. "gap" em flexbox só existe a partir do Chrome 84: recria o espaçamento com margens
+// 4. mostra erros na tela
 const gapPolyfill = `<script>
+// sem "gap", o espaço entre ícone e texto some; põe cada texto solto dos botões num <span> pra margem funcionar
+(function(){
+  function wrap(root){
+    if(!root||root.nodeType!==1)return;
+    var list=root.matches&&root.matches('.btn,button,.badge,.tag')?[root]:[];
+    var found=root.querySelectorAll?root.querySelectorAll('.btn,button,.badge,.tag'):[];
+    for(var i=0;i<found.length;i++)list.push(found[i]);
+    for(var j=0;j<list.length;j++){var b=list[j];if(b.children.length===0)continue;
+      for(var n=b.firstChild;n;n=n.nextSibling){if(n.nodeType===3&&/\\S/.test(n.nodeValue)){var sp=document.createElement('span');b.insertBefore(sp,n);sp.appendChild(n);n=sp;}}}
+  }
+  document.addEventListener('DOMContentLoaded',function(){wrap(document.body);
+    new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];
+      if(m.target.nodeType===1&&m.target.closest&&m.target.closest('.btn,button'))wrap(m.target.closest('.btn,button'));
+      for(var k=0;k<m.addedNodes.length;k++)wrap(m.addedNodes[k]);}}).observe(document.body,{childList:true,subtree:true});});
+})();
 // se algo der errado num aparelho antigo, mostra o erro na tela para dar pra contar o que aconteceu
 window.onerror=function(msg,src,line){try{var b=document.getElementById('legacy-err');if(!b){b=document.createElement('div');b.id='legacy-err';
 b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#ee6a4e;color:#141414;font:14px sans-serif;padding:8px 12px';
 (document.body||document.documentElement).appendChild(b);}
 var v=(navigator.userAgent.match(/Chrome\\/([0-9]+)/)||[])[1]||'?';b.textContent='Erro: '+msg+' (linha '+line+') · Chrome '+v;}catch(e){}};
-(function(){
-  var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';
-  t.appendChild(document.createElement('div'));t.appendChild(document.createElement('div'));
-  document.documentElement.appendChild(t);var ok=t.scrollHeight===1;t.parentNode.removeChild(t);
-  if(ok)return;
-  function fix(){
-    var all=document.querySelectorAll('body *');
-    for(var i=0;i<all.length;i++){
-      var el=all[i],cs=getComputedStyle(el);
-      if(cs.display.indexOf('flex')<0)continue;
-      var cg=parseFloat(cs.columnGap)||0,rg=parseFloat(cs.rowGap)||0;if(!cg&&!rg)continue;
-      var col=cs.flexDirection.indexOf('column')===0,kids=el.children,first=true;
-      for(var k=0;k<kids.length;k++){var c=kids[k];
-        if(getComputedStyle(c).position==='absolute'||getComputedStyle(c).position==='fixed')continue;
-        if(first){first=false;continue;}
-        if(col){if(rg)c.style.marginTop=rg+'px';}else{if(cg)c.style.marginLeft=cg+'px';}
-      }
-    }
-  }
-  var pending=false;function later(){if(pending)return;pending=true;setTimeout(function(){pending=false;fix();},50);}
-  document.addEventListener('DOMContentLoaded',function(){fix();new MutationObserver(later).observe(document.body,{childList:true,subtree:true});});
-})();
 </script>
 `;
 html = html.replace('</head>', gapPolyfill + '</head>');
