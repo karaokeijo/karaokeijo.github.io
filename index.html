@@ -9,9 +9,6 @@
   var ok=true;
   try{new Function('var a={};try{}catch{}return a?.b??1');}catch(e){ok=false;}
   if(ok&&window.CSS&&CSS.supports)ok=CSS.supports('inset','0');
-  if(ok){var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';
-    t.appendChild(document.createElement('div'));t.appendChild(document.createElement('div'));
-    document.documentElement.appendChild(t);ok=t.scrollHeight===1;t.parentNode.removeChild(t);}
   if(!ok)location.replace('/legacy.html'+location.search+location.hash);
 })();
 </script>
@@ -64,7 +61,7 @@
   .brand .jp button[data-th=gorgonzola]{color:#8fb0d9}
   .brand .jp button[data-th=keijo]{color:#f5bf00}
   :root[data-theme=coalho] .brand .jp,:root[data-theme=keijo] .brand .jp{background:#141414;border-radius:999px;padding:3px 9px 2px;align-self:center}
-  :root[data-theme=keijo] .ln.cur:not(:has(.w)){color:#141414}
+  :root[data-theme=keijo] .ln.cur{color:#141414}
   :root[data-theme] .brand .jp button:not(.on){opacity:.4}
   :root[data-theme] .brand .jp button:not(.on):hover{opacity:1}
   body,header,#intro,#party{transition:background-color .4s var(--ease),color .4s var(--ease)}
@@ -152,7 +149,7 @@
   .ln.past{color:rgba(var(--ln-rgb),.16)}
   .ln.who-start::before{content:attr(data-who);display:block;font-family:var(--font-body);font-weight:600;font-size:max(13px,calc(var(--lyric-size)*.3));color:var(--hl);margin-bottom:4px;opacity:.6}
   .ln.cur.who-start::before,.ln.next.who-start::before{opacity:1}
-  .ln.cur{color:var(--lyric);transform:scale(1.07) translateZ(0);will-change:transform,opacity;filter:none}
+  .ln.cur{color:var(--hl,var(--keijo));transform:scale(1.07) translateZ(0);will-change:transform,opacity;filter:none}
   .ln.next{filter:blur(.4px);will-change:transform,opacity}
   .ln.tap-target,.ln.tapped{filter:none}
   body.lowfx .ln{filter:none!important}
@@ -223,7 +220,7 @@
   body.waiting .side{right:var(--s5);bottom:auto;top:50%;transform:translateY(-50%);width:auto}
   body.waiting .side .qrmini{position:static;margin:0}
   .preview .pl{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,2vw,30px);line-height:1.2;letter-spacing:-.01em;color:rgba(var(--ln-rgb),.28);padding:6px 0}
-  .preview .pl.on{color:var(--lyric);font-size:clamp(24px,2.2vw,34px)}
+  .preview .pl.on{color:var(--keijo);font-size:clamp(24px,2.2vw,34px)}
   .preview .pl.on em{font-style:normal;color:var(--keijo)}
   .preview .pl.on i{font-style:normal;background:linear-gradient(90deg,var(--keijo) 55%,var(--lyric) 55%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .preview .pfoot{display:flex;justify-content:space-between;align-items:center;margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
@@ -396,7 +393,7 @@
       <div class="hero-acts"><button class="btn primary lg" id="emptyAdd">+ Adicionar a primeira música</button><button class="btn lg" id="tourBtn"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Como funciona</button></div>
     </div>
     <div class="side">
-      <div class="preview" aria-hidden="true"><div class="pl">A sala apaga a luz</div><div class="pl on"><em>a letra </em><i>acende</i> no tempo</div><div class="pl">palavra por palavra</div><div class="pl">todo mundo canta junto</div><div class="pbar"><span></span></div><div class="pfoot"><span>cantando: <b>Ana e Léo</b></span><span>próxima: Bia</span></div></div>
+      <div class="preview" aria-hidden="true"><div class="pl">A sala apaga a luz</div><div class="pl on">a letra acende no tempo</div><div class="pl">verso por verso</div><div class="pl">todo mundo canta junto</div><div class="pbar"><span></span></div><div class="pfoot"><span>cantando: <b>Ana e Léo</b></span><span>próxima: Bia</span></div></div>
       <div class="qrmini hidden" id="qrMini"><div class="qrsvg"></div><span>Aponte a câmera e mande sua música<small>Cada um escolhe a sua pelo celular</small></span></div>
     </div>
   </div>
@@ -832,8 +829,7 @@
       const d = document.createElement('div');
       d.className = 'ln' + (l.gap ? ' gap' : '');
       if (l.who) { d.style.setProperty('--hl', COL[l.who]); if (l.who !== prevWho) { d.classList.add('who-start'); d.dataset.who = LBL[l.who]; } prevWho = l.who; }
-      if (l.segs && !tapMode) l.segs.forEach(s => { const w = document.createElement('span'); w.className = 'w'; w.textContent = s.text; d.appendChild(w); });
-      else d.textContent = l.text || '♪';
+      d.textContent = l.text || '♪'; // o verso acende inteiro (a sincronia palavra por palavra das letras não é confiável)
       d.dataset.i = i;
       box.appendChild(d);
     });
@@ -1227,6 +1223,7 @@
     if (!vid) { err.textContent = 'Escolha um vídeo da lista ou cole um link.'; return null; }
     return { uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...lyr, videoId: vid.id, videoDur: vid.dur || 0, singer: $('#fSinger').value.trim(), singer2: $('#fSinger2').value.trim() };
   }
+  function enqueue(s) { if (REMOTE) return sendToTv(s); if (waiting) { closeDrawers(); play(s, true); return; } if (!current) { closeDrawers(); play(s, false); toast('Pronto. Aperte Tocar quando quiser'); return; } queue.push(s); saveQueue(); closeDrawers(); toast(`${s.singer || 'Música'} na fila (${queue.length}º)`); }
   $('#addQueue').onclick = () => { const s = buildSong(); if (s) enqueue(s); };
 
   function addHistory(song) {
