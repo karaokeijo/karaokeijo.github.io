@@ -10,6 +10,10 @@ html = html.replace(/<script id="legacy-check">[\s\S]*?<\/script>\n?/, '');
 
 // 2. JavaScript: converte sintaxe nova (?. , catch sem variável etc.) para Chrome 58
 html = html.replace(/<script>([\s\S]*?)<\/script>/g, (m, code) => {
+  // a biblioteca de conexão com o celular (mqtt 5) não roda em Chrome antigo; a versão 4 tem a mesma API
+  code = code.replace(/https:\/\/unpkg\.com\/mqtt@5[^'"`]*/g, 'https://unpkg.com/mqtt@4.3.8/dist/mqtt.min.js');
+  // scripts de CDN com crossorigin: se derem erro, a faixa vermelha mostra qual arquivo foi
+  code = code.replace("s.src = src;", "s.src = src; if (/unpkg|jsdelivr/.test(src)) s.crossOrigin = 'anonymous';");
   const out = transformSync(code, { loader: 'js', target: 'chrome58', charset: 'utf8' }).code;
   return '<script>' + out + '</script>';
 });
@@ -62,7 +66,7 @@ const gapPolyfill = `<script>
 window.onerror=function(msg,src,line){try{var b=document.getElementById('legacy-err');if(!b){b=document.createElement('div');b.id='legacy-err';
 b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#ee6a4e;color:#141414;font:14px sans-serif;padding:8px 12px';
 (document.body||document.documentElement).appendChild(b);}
-var v=(navigator.userAgent.match(/Chrome\\/([0-9]+)/)||[])[1]||'?';b.textContent='Erro: '+msg+' (linha '+line+') · Chrome '+v;}catch(e){}};
+var v=(navigator.userAgent.match(/Chrome\\/([0-9]+)/)||[])[1]||'?';var f=(src||'').split('/').pop().split('?')[0];b.textContent='Erro: '+msg+(f?' em '+f:'')+' (linha '+line+') · Chrome '+v;}catch(e){}};
 </script>
 `;
 html = html.replace('</head>', gapPolyfill + '</head>');
