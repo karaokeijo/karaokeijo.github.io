@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -28,6 +30,7 @@ public class MainActivity extends Activity {
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private WebChromeClient chrome;
+    private static final int LOGIN_REQUEST = 7;
 
     private static final String OFFLINE_PAGE =
         "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
@@ -51,6 +54,16 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
         hideSystemBars();
+
+        // mais leve em projetores e TVs fracas
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
+        // cookies do YouTube valem dentro do player do karaokê (conta e Premium)
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(web, true);
+        web.addJavascriptInterface(new Bridge(), "KaraokeijoTV");
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -104,6 +117,35 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(HOME);
         web.requestFocus();
+    }
+
+    /** Funções que o site chama dentro do app (window.KaraokeijoTV) */
+    private class Bridge {
+        @JavascriptInterface
+        public void openYouTubeLogin() {
+            runOnUiThread(() -> startActivityForResult(new Intent(MainActivity.this, LoginActivity.class), LOGIN_REQUEST));
+        }
+
+        @JavascriptInterface
+        public boolean youtubeLoggedIn() {
+            return LoginActivity.loggedIn();
+        }
+
+        @JavascriptInterface
+        public void youtubeLogout() {
+            runOnUiThread(() -> {
+                CookieManager.getInstance().removeAllCookies(null);
+                CookieManager.getInstance().flush();
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == LOGIN_REQUEST) {
+            web.evaluateJavascript("window.__ytLoginDone && window.__ytLoginDone()", null);
+        }
     }
 
     private void hideSystemBars() {
