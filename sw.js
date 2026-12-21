@@ -1,6 +1,6 @@
 // Karaokeijo: o app sempre busca a versão nova primeiro e só usa a cópia guardada sem internet.
-const CACHE_VERSION = 'karaokeijo-v2';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/applause.mp3', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'];
+const CACHE_VERSION = 'karaokeijo-v3';
+const APP_SHELL = ['/', '/index.html', '/manifest.json', '/applause.mp3', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/legacy.html'];
 const LYRICS_CACHE = 'karaokeijo-lrclib-v1';
 const LYRICS_MAX = 300;
 
@@ -43,11 +43,15 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     event.respondWith(caches.open(CACHE_VERSION).then(async (cache) => {
       try {
-        const response = await fetch(request, { cache: 'no-cache' });
+        // abrir página: busca pelo endereço (navegadores antigos recusam copiar o pedido de navegação com opções)
+        const nav = request.mode === 'navigate';
+        const response = nav ? await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }) : await fetch(request, { cache: 'no-cache' });
+        if (nav && response.redirected) return Response.redirect(response.url, 302);
         if (response && response.ok) cache.put(request, response.clone());
         return response;
-      } catch {
-        return (await cache.match(request)) || (await cache.match('/index.html')) || Response.error();
+      } catch (e) {
+        const fallback = url.pathname.indexOf('legacy') >= 0 ? '/legacy.html' : '/index.html';
+        return (await cache.match(request)) || (await cache.match(fallback)) || fetch(request);
       }
     }));
   }
