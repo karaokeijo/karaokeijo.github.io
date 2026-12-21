@@ -145,6 +145,13 @@
   .ln.next{filter:blur(.4px);will-change:transform,opacity}
   .ln.tap-target,.ln.tapped{filter:none}
   body.lowfx .ln{filter:none!important}
+  /* modo leve (projetores e TVs fracas): sem desfoque, máscara, sombras e animações; letra muda de cor por palavra, sem degradê */
+  body.lowfx #lyrics{-webkit-mask-image:none;mask-image:none}
+  body.lowfx *,body.lowfx *::before,body.lowfx *::after{animation:none!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
+  body.lowfx .ln{transition:none;transform:none!important}
+  body.lowfx #lines{transition:transform .25s linear}
+  body.lowfx .ln.cur .w.w-now{background:none;color:var(--hl,var(--keijo))}
+  body.lowfx #tour .hole{box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 3px var(--keijo)!important}
   #stage > header,#controls{transition:opacity .45s}
   body.idle #stage > header,body.idle #controls{opacity:0;pointer-events:none}
   body.idle,body.idle *{cursor:none!important}
@@ -545,8 +552,14 @@ var v=(navigator.userAgent.match(/Chrome\/([0-9]+)/)||[])[1]||'?';b.textContent=
     </div>
     <div class="step">
       <h3>Efeitos visuais</h3>
-      <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="fxToggle" style="accent-color:var(--keijo);width:18px;height:18px"> Desfoque nas outras linhas da letra</label>
-      <p class="hint">Se a TV ou o computador travar durante a música, desligue.</p>
+      <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="fxToggle" style="accent-color:var(--keijo);width:18px;height:18px"> Desfoque, animações e preenchimento da letra</label>
+      <p class="hint">Se a TV, o projetor ou o computador travar durante a música, desligue. No app da TV já vem desligado.</p>
+    </div>
+    <div class="step hidden" id="ytAccount">
+      <h3>Conta do YouTube</h3>
+      <p class="hint" id="ytAccState">Entre com a sua conta pra tocar sem anúncios se você tiver YouTube Premium.</p>
+      <button class="btn" id="ytLogin">Entrar no YouTube</button>
+      <button class="btn ghost hidden" id="ytLogout">Sair da conta</button>
     </div>
     <div class="step">
       <h3>Tutorial</h3>
@@ -1011,8 +1024,12 @@ var __objRest = (source, exclude) => {
     }
     $("#progress").style.width = (waiting ? 0 : f * 100) + "%";
   }
-  function tick() {
+  let tickLast = 0;
+  function tick(ts) {
     requestAnimationFrame(tick);
+    const lite = document.body.classList.contains("lowfx");
+    if (lite && ts - tickLast < 90) return;
+    tickLast = ts;
     updProgress();
     if (tap || startMode || !lines.length || !current) return;
     const t = now() + offset;
@@ -1047,7 +1064,7 @@ var __objRest = (source, exclude) => {
         const on = t >= en, nw = !on && t >= st;
         sp[k].classList.toggle("w-on", on);
         sp[k].classList.toggle("w-now", nw);
-        if (nw) sp[k].style.setProperty("--wp", ((t - st) / Math.max(0.05, en - st)).toFixed(3));
+        if (nw && !lite) sp[k].style.setProperty("--wp", ((t - st) / Math.max(0.05, en - st)).toFixed(3));
       }
     }
     const cd = $("#countdown");
@@ -1663,7 +1680,7 @@ var __objRest = (source, exclude) => {
   };
   const size = store.get("size", null);
   if (size) document.documentElement.style.setProperty("--lyric-size", size + "px");
-  document.body.classList.toggle("lowfx", !!store.get("lowfx", false));
+  document.body.classList.toggle("lowfx", !!store.get("lowfx", /KaraokeijoTV/.test(navigator.userAgent) || /legacy/.test(location.pathname)));
   const THEMES = { coalho: "Coalho", gorgonzola: "Gorgonzola", keijo: "Keijo" };
   function setTheme(t, say) {
     if (!THEMES[t]) t = "";
@@ -1727,7 +1744,57 @@ var __objRest = (source, exclude) => {
     introDone = null;
     f && f();
   };
+  const tvApp = window.KaraokeijoTV;
+  function ytAccRefresh() {
+    if (!tvApp) return;
+    $("#ytAccount").classList.remove("hidden");
+    let on = false;
+    try {
+      on = tvApp.youtubeLoggedIn();
+    } catch (e) {
+    }
+    $("#ytAccState").textContent = on ? "Conta do YouTube conectada. Com Premium, os vídeos tocam sem anúncios." : "Entre com a sua conta pra tocar sem anúncios se você tiver YouTube Premium.";
+    $("#ytLogin").textContent = on ? "Trocar de conta" : "Entrar no YouTube";
+    $("#ytLogout").classList.toggle("hidden", !on);
+  }
+  if (tvApp) {
+    $("#ytLogin").onclick = () => {
+      let on = false;
+      try {
+        on = tvApp.youtubeLoggedIn();
+      } catch (e) {
+      }
+      try {
+        if (on) tvApp.youtubeLogout();
+      } catch (e) {
+      }
+      setTimeout(() => {
+        try {
+          tvApp.openYouTubeLogin();
+        } catch (e) {
+        }
+      }, on ? 400 : 0);
+    };
+    $("#ytLogout").onclick = () => {
+      try {
+        tvApp.youtubeLogout();
+      } catch (e) {
+      }
+      setTimeout(ytAccRefresh, 300);
+    };
+    window.__ytLoginDone = () => {
+      ytAccRefresh();
+      toast("Conta do YouTube atualizada");
+      if (playerReady && current) {
+        try {
+          player.loadVideoById(current.videoId, now());
+        } catch (e) {
+        }
+      }
+    };
+  }
   $("#settingsBtn").onclick = () => {
+    ytAccRefresh();
     $("#fxToggle").checked = !document.body.classList.contains("lowfx");
     $("#sizeRange").value = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--lyric-size"), 10) || 56;
     $("#ytKey").value = getKey();
