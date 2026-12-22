@@ -102,13 +102,15 @@
   header{position:fixed;top:0;left:0;right:0;height:64px;display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3);z-index:20;
     background:linear-gradient(var(--surface) 60%,transparent)}header>*+*{margin-left:var(--s2)}
   .brand{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}.brand>*+*{margin-left:8px}
+  .brand{flex:none;white-space:nowrap}
   .brand b{font-size:28px;color:var(--ink)}
   .brand b i{font-style:normal;color:var(--keijo)}
   .brand b .kj{display:inline-block;height:1.108em;width:auto;vertical-align:-.2845em;margin-left:.04em;color:var(--keijo)}
   .brand .jp{font-family:"Noto Sans JP",var(--font-display);font-weight:700;font-size:16px;color:var(--keijo);letter-spacing:.04em}
   .spacer{flex:1}
   .now{display:flex;align-items:center;gap:var(--s1);font-size:14px;color:var(--muted);min-width:0}.now>*+*{margin-left:var(--s1)}
-  .now strong{color:var(--ink);font-weight:600;white-space:nowrap}
+  .now strong{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now .tag,.hnav .btn{flex:none}
   #nowTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   @media (max-width:1180px){.now .tag{display:none}}
   #nextInfo{font-size:14px;color:var(--muted);background:var(--raised);border:1px solid var(--line);border-radius:var(--pill);padding:12px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
