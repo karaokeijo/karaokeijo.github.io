@@ -322,6 +322,11 @@
   body.vid.idle #stage > header{pointer-events:none}
   #shield{position:fixed;left:0;right:0;top:0;bottom:0;z-index:7;display:none}
   body.vid.idle #shield{display:block}
+  /* QR fixo no canto durante a música, pra entrar na fila sem parar nada; sobe quando o menu some */
+  #qrLive{position:fixed;right:var(--s3);top:80px;z-index:8;display:none;width:12vw;min-width:112px;max-width:240px;padding:8px;background:#fff;color:#141414;border-radius:12px;text-align:center;font-size:13px;font-weight:600;line-height:1.2;pointer-events:none;transition:top .45s var(--ease)}
+  #qrLive svg{display:block;width:100%;height:auto;margin-bottom:4px}
+  body.idle #qrLive{top:var(--s3)}
+  @media (min-width:861px){body.onair:not(.waiting):not(.party-on):not(.intro-on):not(.remote) #qrLive.ready{display:block}}
   /* momentos da festa (sua vez e aplausos): a cor da marca toma a tela */
   #intro,#party{background:var(--keijo);color:var(--on-accent)}
   #intro h1,#party h1,#intro .sub,#party .sub,#intro .sub small,#party .left,#intro .tag{color:var(--on-accent)}
@@ -418,6 +423,7 @@
   <div id="nextInfo" class="hidden"></div>
 </div>
 <div id="shield"></div>
+<div id="qrLive" aria-hidden="true"><div class="qrsvg"></div>Entre na fila</div>
 
 <div id="dock" class="hidden">
   <div class="who"><span>cantando: <b id="singerName">—</b></span></div>
@@ -502,6 +508,11 @@
       <p class="hint" id="ytAccState">Entre com a sua conta pra tocar sem anúncios se você tiver YouTube Premium.</p>
       <button class="btn" id="ytLogin">Entrar no YouTube</button>
       <button class="btn ghost hidden" id="ytLogout">Sair da conta</button>
+    </div>
+    <div class="step">
+      <h3>Tempo entre as músicas</h3>
+      <div class="seg" id="gapSeg"><button class="btn" data-gap="10">10 s</button><button class="btn" data-gap="30">30 s</button><button class="btn" data-gap="60">60 s</button><button class="btn" data-gap="90">90 s</button></div>
+      <p class="hint">É a tela de aplausos, até a próxima música começar. Quem estiver pronto pode tocar em “Começar agora”.</p>
     </div>
     <div class="step">
       <h3>Efeitos visuais</h3>
@@ -732,12 +743,14 @@
         onReady: () => { try { player.getIframe().tabIndex = -1; } catch {} playerReady = true; if (pendingVideo) { loadVideo(pendingVideo.id, pendingVideo.auto); pendingVideo = null; } },
         onStateChange: e => {
           const playing = e.data === YT.PlayerState.PLAYING;
+          captionsOff();
           $('#playBtn').innerHTML = playing ? IC.pause + 'Pausar' : IC.play + 'Tocar';
           if (e.data === YT.PlayerState.ENDED) celebrate();
           if (playing) swaps = 0;
           checkKind();
           if (playing && current && !current.counted) { current.counted = true; store.set('current', current); addHistory(current); }
         },
+        onApiChange: () => captionsOff(),
         onError: e => {
           // vídeo removido, bloqueado ou com defeito: tenta outra versão sozinho
           if (e.data !== 153 && current && swaps < 4) { swaps++; toast('Esse vídeo não abriu. Trocando de versão…'); swapVideo(true); return; }
@@ -747,6 +760,14 @@
     });
   };
   (function loadYT() { if (new URLSearchParams(location.search).get('sala')) return; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+  // Legenda (CC) do YouTube sempre desligada: ela cobre a letra do karaokê. O player não tem opção pra isso e
+  // religa sozinho (anúncio, vídeo novo, preferência da conta), então o comando se repete enquanto há música.
+  function captionsOff() {
+    if (!playerReady) return;
+    try { player.setOption('captions', 'track', {}); } catch {}
+    try { player.unloadModule('captions'); } catch {}
+  }
+  setInterval(() => { if (current && !waiting && !partyOn) captionsOff(); }, 1500);
   function loadVideo(id, auto) {
     if (!playerReady) { pendingVideo = { id, auto }; return; }
     auto ? player.loadVideoById(id) : player.cueVideoById(id);
@@ -854,6 +875,7 @@
   function applyView() {
     const own = current.kind === 'letra' && current.lrc;
     document.body.classList.toggle('vid', !own);
+    document.body.classList.add('onair');
     lines = own ? parseLRC(current.lrc) : [];
     renderLines(lines);
     $('#countdown').classList.add('hidden');
@@ -1222,7 +1244,11 @@
     openDrawer('#setDrawer');
   };
   $('#ytKey').onchange = e => { const v = e.target.value.trim(); store.set('ytkey', v || null); toast(v ? 'Chave salva' : 'Usando a chave padrão do app'); };
-  const PARTY_SECONDS = 8;
+  const GAPS = [10, 30, 60, 90];
+  const gapSecs = () => { const g = store.get('gap', 10); return GAPS.includes(g) ? g : 10; };
+  function showGap() { $$('#gapSeg button').forEach(b => { const on = +b.dataset.gap === gapSecs(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  $$('#gapSeg button').forEach(b => b.onclick = () => { store.set('gap', +b.dataset.gap); showGap(); });
+  showGap();
   let partyOn = false, partyTimers = [], actx = null;
   const getCtx = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); return actx; } catch { return null; } };
   document.addEventListener('pointerdown', () => { const c = getCtx(); if (c && c.state === 'suspended') c.resume(); });
@@ -1293,16 +1319,22 @@
                      : ['Mandou bem', 'Que voz', 'Aplausos', 'Arrasou', 'Essa saiu no ponto'];
     $('#partyMsg').textContent = msgs[Math.floor(Math.random() * msgs.length)];
     $('#partySub').textContent = `${current.title}${current.artist ? ' · ' + current.artist : ''}`;
-    const n = queue[0];
-    $('#partyNext').classList.toggle('hidden', !n);
-    $('#partySkip').classList.toggle('hidden', !n);
-    if (n) { $('#partyNextTitle').textContent = whoName(n) || n.title; $('#partyNextWho').textContent = whoName(n) ? n.title : (n.artist || ''); }
     $('#party').classList.remove('hidden'); $('#controls').classList.add('hidden'); document.body.classList.add('party-on');
     playCheer(); spawnBars(5.5);
-    let left = PARTY_SECONDS;
-    const tickLeft = () => { $('#partyLeft').textContent = n ? `começa em ${left}s` : 'fila vazia: adicione a próxima música'; };
-    tickLeft();
-    partyTimers.push(setInterval(() => { left--; tickLeft(); if (left <= 0) endParty(true); }, 1000));
+    // a fila pode mudar durante os aplausos: tudo é refeito a cada segundo. Sem ninguém na fila, 10 s bastam.
+    let passed = 0;
+    const draw = () => {
+      const n = queue[0], left = (n ? gapSecs() : 10) - passed;
+      $('#partyNext').classList.toggle('hidden', !n); $('#partySkip').classList.toggle('hidden', !n);
+      if (n) { $('#partyNextTitle').textContent = whoName(n) || n.title; $('#partyNextWho').textContent = whoName(n) ? n.title : (n.artist || ''); }
+      $('#partyLeft').textContent = !n ? 'fila vazia: adicione a próxima música' : left > 60 ? `começa em ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `começa em ${Math.max(0, left)}s`;
+      return left;
+    };
+    draw();
+    partyTimers.push(setInterval(() => {
+      if ($$('.drawer').some(d => !d.classList.contains('hidden'))) { draw(); return; } // alguém escolhendo música: a contagem espera
+      passed++; if (draw() <= 0) endParty(true);
+    }, 1000));
   }
   function endParty(goNext) {
     if (!partyOn) return;
@@ -1340,7 +1372,7 @@
     $('#wStats').classList.add('hidden');
   }
   $('#partySkip').onclick = () => endParty(true);
-  $('#partyAdd').onclick = () => { endParty(false); openAdd(); };
+  $('#partyAdd').onclick = openAdd;
 
   function togglePlay() { if (!playerReady) return; const st = player.getPlayerState(); st === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo(); }
   $('#playBtn').onclick = togglePlay;
@@ -1414,7 +1446,7 @@
     if (e.target.matches('input,textarea')) return;
     if (e.key === 'Escape') closeDrawers();
     if (e.key === 'p' || e.key === 'P' || (e.code === 'Space' && !partyOn)) { e.preventDefault(); togglePlay(); }
-    if (partyOn && (e.key === 'n' || e.key === 'N' || e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); endParty(true); return; }
+    if (partyOn && $$('.drawer').every(d => d.classList.contains('hidden')) && (e.key === 'n' || e.key === 'N' || e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); endParty(true); return; }
     if (e.key === 'n' || e.key === 'N') next(false);
     if (e.key === 'v' || e.key === 'V') swapVideo();
     if (e.key === 'f' || e.key === 'F') toggleFs();
@@ -1437,9 +1469,9 @@
   };
   function navScope() {
     if (tourOn()) return $('#tour');
-    if (!$('#party').classList.contains('hidden')) return $('#party');
     const d = [...$$('.drawer')].find(x => !x.classList.contains('hidden'));
     if (d) return d;
+    if (!$('#party').classList.contains('hidden')) return $('#party');
     return document.body;
   }
   const inDrawerOrOverlay = el => el.closest('.drawer,#tour,#party');
@@ -1473,8 +1505,8 @@
   // Voltar do controle: fecha o que estiver aberto; o app só sai quando não há nada pra fechar
   window.__tvBack = () => {
     if (tourOn()) { tourEnd(false); return true; }
-    if (partyOn) { endParty(false); return true; }
-    if ([...$$('.drawer')].some(d => !d.classList.contains('hidden'))) { closeDrawers(); setTimeout(() => tvFocus(firstIn(document.body)), 0); return true; }
+    if ([...$$('.drawer')].some(d => !d.classList.contains('hidden'))) { closeDrawers(); setTimeout(() => tvFocus(firstIn(navScope())), 0); return true; }
+    if (partyOn) { endParty(true); return true; }
     return false;
   };
   // ao abrir um painel, o foco entra nele
@@ -1586,6 +1618,9 @@
       const q = qrcode(0, 'M'); q.addData(url); q.make();
       const svg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
       $('#qrBox').innerHTML = svg;
+      // o do canto é pequeno: correção de erro mínima = quadradinhos maiores, mais fácil de ler de longe
+      const s = qrcode(0, 'L'); s.addData(url); s.make();
+      $('#qrLive .qrsvg').innerHTML = s.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); $('#qrLive').classList.add('ready');
       ['#qrMini', '#qrParty'].forEach(id => { const el = $(id); $('.qrsvg', el).innerHTML = svg; el.classList.remove('hidden'); });
     } catch { $('#qrBox').innerHTML = '<p class="hint">Não consegui gerar o QR. Abra o link abaixo no celular.</p>'; }
   }
