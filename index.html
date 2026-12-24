@@ -1017,19 +1017,49 @@
       - (RE_VARIANT.test(v.title) && !RE_VARIANT.test(q) ? 30 : 0) - (RE_GUIDE.test(v.title) ? 8 : 0);
   }
   const karCache = new Map();
+  // Cada busca no YouTube gasta 1 das 100 do dia. A lista de vídeos fica guardada por 14 dias na TV, que divide com os
+  // celulares; os detalhes são sempre conferidos na hora (gasto mínimo), então vídeo apagado ou bloqueado não aparece.
+  const FIND_DAYS = 14, FIND_MAX = 300, okIds = a => Array.isArray(a) && a.length > 0 && a.length <= 20 && a.every(i => typeof i === 'string' && /^[\w-]{11}$/.test(i));
+  const findKey = q => [...new Set(norm(q).split(/[\s.,;:!?'"’()\/-]+/).filter(Boolean))].sort().join(' ').slice(0, 100);
+  function findSaved(k) { const e = (store.get('finds', {}) || {})[k]; return e && Date.now() - e.t < FIND_DAYS * 864e5 && okIds(e.ids) ? e.ids : null; }
+  function findSave(k, ids) {
+    if (!k || !okIds(ids)) return;
+    const all = store.get('finds', {}) || {}; all[k] = { t: Date.now(), ids };
+    const keep = Object.keys(all).filter(x => Date.now() - all[x].t < FIND_DAYS * 864e5).sort((a, b) => all[b].t - all[a].t).slice(0, FIND_MAX);
+    const out = {}; keep.forEach(x => { out[x] = all[x]; }); store.set('finds', out);
+  }
+  const findAsks = new Map();
+  function findAskTv(k) { // celular: a TV já fez essa busca?
+    if (!REMOTE || !mq || !mq.connected) return Promise.resolve(null);
+    return new Promise(res => {
+      const end = ids => { clearTimeout(t); findAsks.delete(k); res(okIds(ids) ? ids : null); };
+      const t = setTimeout(() => end(null), 1500);
+      findAsks.set(k, end);
+      try { mq.publish(topics(ROOM).in, JSON.stringify({ type: 'find', from: myId, k })); } catch { end(null); }
+    });
+  }
   async function findKaraoke(q) {
-    const k = norm(q);
+    const k = findKey(q);
     if (karCache.has(k)) return karCache.get(k);
-    const ids = (await ytGet('search', { part: 'id', type: 'video', videoEmbeddable: 'true', regionCode: REGION, maxResults: '20', q: q + ' karaoke' })).map(i => i.id && i.id.videoId).filter(Boolean);
-    if (!ids.length) return { kar: [], other: [] };
+    const known = findSaved(k) || await findAskTv(k);
+    let res = known ? await pickKaraoke(q, known) : null;
+    if (!res || !(res.kar.length + res.other.length)) {
+      const ids = (await ytGet('search', { part: 'id', type: 'video', videoEmbeddable: 'true', regionCode: REGION, maxResults: '20', q: q + ' karaoke' })).map(i => i.id && i.id.videoId).filter(Boolean);
+      if (!ids.length) return { kar: [], other: [] };
+      findSave(k, ids);
+      if (REMOTE && mq && mq.connected) try { mq.publish(topics(ROOM).in, JSON.stringify({ type: 'found', from: myId, k, ids })); } catch {}
+      res = await pickKaraoke(q, ids);
+    }
+    karCache.set(k, res);
+    return res;
+  }
+  async function pickKaraoke(q, ids) {
     const all = (await ytDetails(ids)).filter(v => v.ok && v.dur >= 60 && v.dur <= 720 && !RE_BAD.test(v.title));
     all.forEach(v => { v.kar = RE_KAR.test(v.title); v.score = rate(v, q, ids.indexOf(v.id)); });
     all.sort((a, b) => b.score - a.score);
     let kar = all.filter(v => v.kar);
     if (kar.some(v => v.cover >= 0.5)) kar = kar.filter(v => v.cover >= 0.5);
-    const res = { kar, other: all.filter(v => !v.kar && v.cover >= 0.5) };
-    karCache.set(k, res);
-    return res;
+    return { kar, other: all.filter(v => !v.kar && v.cover >= 0.5) };
   }
   async function findLyrics(q) {
     try {
@@ -1608,6 +1638,12 @@
     phones.set(d.from, Date.now());
     if (d.type === 'hello') { if (isNew) toast('Um celular entrou'); phoneStatus(); broadcastState(); return; }
     if (d.type === 'react') { if (REACTS.includes(d.e)) spawnReact(d.e); return; }
+    if (d.type === 'find') { // celular pergunta se a busca já foi feita
+      const k = String(d.k || '').slice(0, 100);
+      try { mq.publish(topics(roomId()).ack(d.from), JSON.stringify({ type: 'found', k, ids: findSaved(k) })); } catch {}
+      return;
+    }
+    if (d.type === 'found') { findSave(String(d.k || '').slice(0, 100), d.ids); return; }
     if (d.type === 'start') { // quem mandou a música aperta Começar no próprio celular
       const n = queue[0]; if (partyOn && !gapSecs() && n && n.uid === d.uid && n.from === d.from) endParty(true); else broadcastState();
       return;
@@ -1770,6 +1806,7 @@
         if (Date.now() - (d.ts || 0) < 90e3) { tvSeen = true; setRemote(outbox.length ? `Conectado · enviando ${outbox.length} música(s)…` : 'Conectado à TV'); flushOutbox(); }
         else if (!tvSeen) setRemote('A TV parece estar fechada. Abra o karaokê nela.');
       }
+      if (topic === t.ack(myId) && d.type === 'found') { const f = findAsks.get(d.k); if (f) f(d.ids); }
       if (topic === t.ack(myId) && d.type === 'ok') {
         if (d.msgId) { outbox = outbox.filter(p => p.msgId !== d.msgId); saveOutbox(); }
         else { outbox = []; saveOutbox(); }
