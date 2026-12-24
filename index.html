@@ -273,7 +273,10 @@
   .qrmini span{font-size:15px;font-weight:600;line-height:1.35}
   .qrmini small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:4px}
   #reactLayer{position:fixed;inset:0;pointer-events:none;z-index:16;overflow:hidden}
-  .emo.react{font-size:56px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+  .emo.react{font-size:56px}
+  .emo.react img{display:block;width:72px;height:72px}
+  body.lowfx .emo.react{transition:transform 3.4s linear}
+  #reactBar img{display:block;width:36px;height:36px;margin:0 auto;pointer-events:none}
   #reactBar{display:flex;gap:8px;margin-top:12px}
   #reactBar button{flex:1;font-size:28px;padding:12px 0;border-radius:var(--r-md);background:var(--raised);border:1px solid var(--line);transition:transform .12s var(--ease)}
   #reactBar button.pop{transform:scale(1.12)}
@@ -329,22 +332,24 @@
   #intro .bars span:nth-child(3){background:#c8321a}
   :root[data-theme=coalho] #intro .bars span:nth-child(3){background:#24456b}
   :root[data-theme=keijo] #intro .bars span:nth-child(3){background:var(--cera)}
-  /* Aplausos: nome gigante, medidor de palmas feito de Barras e um painel com quem vem a seguir.
-     Só anima transform, em 9 elementos, pra rodar liso em projetor fraco. */
+  /* Aplausos: nome gigante, mãos batendo palma com as reações em volta e um painel com quem vem a seguir.
+     Só anima transform, em poucos elementos, pra rodar liso em projetor fraco. */
   #party{position:fixed;inset:0;z-index:14;background:var(--keijo);color:var(--on-accent);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:var(--s3)}
   #party .hero{position:relative;z-index:2;flex:1;min-height:0;width:62%;display:flex;flex-direction:column;justify-content:center;padding:0 var(--s2) var(--s2)}
   #party h1{font-family:var(--font-display);font-weight:700;font-size:120px;line-height:.98;letter-spacing:-.035em;margin:0;flex:none;color:var(--on-accent)}
-  #party h1 small{display:block;font-size:.4em;line-height:1.1;letter-spacing:-.025em}
+  #party h1 small{display:block;font-size:.4em;line-height:1;letter-spacing:-.025em}
   #party h1 small:empty{display:none}
-  #party h1 span{display:block;padding-bottom:.06em}
+  #party h1 span{display:block;line-height:.86;margin:.01em 0 .04em}
+  #party h1 small:not(:empty)+span{margin-top:.06em}
   #party h1 span em{font-style:normal;display:inline-block}
   #party .sub{flex:none;font-size:24px;font-weight:500;line-height:1.3;margin:12px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #party .meter{position:absolute;z-index:1;top:0;bottom:56px;right:40px;width:32%;display:flex;gap:12px;overflow:hidden}
-  #party .meter i{flex:1;height:100%;border-radius:999px;background:var(--on-accent);transform:translateY(74%);transition:transform .28s ease-out;will-change:transform}
-  #party .meter i:nth-child(3n+2){background:var(--coalho)}
-  #party .meter i:nth-child(5){background:#c8321a}
-  :root[data-theme=coalho] #party .meter i:nth-child(5){background:#24456b}
-  :root[data-theme=keijo] #party .meter i:nth-child(5){background:var(--cera)}
+  #clap{position:absolute;z-index:1;pointer-events:none}
+  #clap img{position:absolute;display:block;width:100%;height:auto}
+  #clapHand{left:0;top:0;transition:transform .12s ease-out;will-change:transform}
+  #clapHand.hit{transform:rotate(-7deg) scale(1.07)}
+  #clap .r{position:absolute;width:24%;transform:scale(0);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+  #clap .r.on{transform:scale(1)}
+  #clap .r .txt{font-size:56px;line-height:1}
   #party .pdock{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:24px;background:var(--surface);color:var(--ink);border-radius:28px;padding:20px 24px 34px;overflow:hidden}
   #party .next{flex:1;min-width:0}
   #party .when{margin:0;font-size:17px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -362,14 +367,14 @@
   body.party-on #toast{bottom:auto;top:20px}
   @media (orientation:landscape){body.party-on #toast{left:auto;right:24px;transform:none}}
   /* TV grande: tudo do painel cresce junto */
-  @media (min-width:1500px) and (min-height:800px){#party{padding:36px}#party .meter{right:60px;bottom:90px}#party .hero{padding:0 24px 24px}#party .sub{font-size:36px;margin-top:20px}#party .pdock{border-radius:40px;padding:30px 36px 52px}#party .when{font-size:25px}#party .next b{font-size:58px}#party .song{font-size:28px}#party .acts .btn{min-height:76px;padding:0 36px;font-size:25px}#party .qr{width:168px;font-size:19px}#party .pdock .time{left:36px;right:36px;bottom:22px;height:12px}}
+  @media (min-width:1500px) and (min-height:800px){#party{padding:36px}#party .hero{padding:0 24px 24px}#party .sub{font-size:36px;margin-top:20px}#party .pdock{border-radius:40px;padding:30px 36px 52px}#party .when{font-size:25px}#party .next b{font-size:58px}#party .song{font-size:28px}#party .acts .btn{min-height:76px;padding:0 36px;font-size:25px}#party .qr{width:168px;font-size:19px}#party .pdock .time{left:36px;right:36px;bottom:22px;height:12px}}
   /* telas baixas: projetor (960x540) e celular deitado */
-  @media (max-height:600px){#party{padding:16px}#party .meter{bottom:44px}#party .when{font-size:16px}#party .song{font-size:17px}#party .pdock{border-radius:22px;padding:14px 20px 28px}#party .next b{font-size:28px}#party .sub{font-size:18px;margin-top:8px}#party .qr{width:92px;font-size:12px}#party .acts .btn{min-height:46px;padding:0 20px;font-size:16px}}
+  @media (max-height:600px){#party{padding:16px}#party .when{font-size:16px}#party .song{font-size:17px}#party .pdock{border-radius:22px;padding:14px 20px 28px}#party .next b{font-size:28px}#party .sub{font-size:18px;margin-top:8px}#party .qr{width:92px;font-size:12px}#party .acts .btn{min-height:46px;padding:0 20px;font-size:16px}}
   @media (max-height:440px){#party{padding:12px}#party .pdock{padding:10px 16px 22px}#party .pdock .time{bottom:9px;height:6px}#party .next b{font-size:22px}#party .song,#party .when{font-size:14px}#party .sub{font-size:15px;margin-top:4px}}
   @media (max-width:860px){#party .qr{display:none}}
   /* em pé: celular e tablet */
-  @media (orientation:portrait){#party{padding:16px}#party .hero{width:100%;flex:none;height:46%;padding:72px 8px 0;justify-content:flex-start}#party .meter{top:50%;left:24px;right:24px;width:auto}#party .pdock{flex-wrap:wrap}}
-  @media (orientation:portrait) and (max-width:600px){#party .meter{left:16px;right:16px;bottom:150px}#party .pdock{display:block}#party .pdock .acts{margin:16px 0 0}#party .acts .btn{flex:1 1 auto;justify-content:center;padding:0 12px}#party .next b{font-size:30px}#party .sub{font-size:18px}}
+  @media (orientation:portrait){#party{padding:16px}#party .hero{width:100%;flex:none;height:46%;padding:72px 8px 0;justify-content:flex-start}#party .pdock{flex-wrap:wrap}}
+  @media (orientation:portrait) and (max-width:600px){#party .pdock{display:block}#party .pdock .acts{margin:16px 0 0}#party .acts .btn{flex:1 1 auto;justify-content:center;padding:0 12px}#party .next b{font-size:30px}#party .sub{font-size:18px}}
   body.party-on #stage > header{opacity:0;pointer-events:none}
   @keyframes rise{0%{transform:translate(0,0) rotate(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx,0px),-110vh) rotate(var(--r,0deg)) scale(1.15);opacity:0}}
   #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 20px;border-radius:var(--pill);font-weight:600;font-size:14px;z-index:50;transition:opacity .3s var(--ease);pointer-events:none}
@@ -565,7 +570,7 @@
 </aside>
 
 <div id="party" class="hidden">
-  <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="clap" aria-hidden="true"></div>
   <div class="hero" aria-live="polite">
     <h1 id="partyMsg"><small id="pPre"></small><span id="pName"></span><small id="pPost"></small></h1>
     <p class="sub" id="partySub"></p>
@@ -1358,19 +1363,41 @@
       if (p && p.catch) p.catch(() => playApplause(6));
     } catch { playApplause(6); }
   }
-  // Medidor de palmas: sobe com os aplausos, desce sozinho e pula a cada reação mandada do celular
-  const METER = [.45, .7, .56, .88, .64, 1, .74, .9, .58];
-  let meterE = 0, meterT = null;
-  function meterDraw() {
-    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    $$('#meter i').forEach((el, i) => {
-      const jit = calm ? 1 : 1 - Math.random() * .34 * Math.min(1, meterE);
-      el.style.transform = `translateY(${(100 - Math.min(96, 26 + 70 * METER[i] * jit * meterE)).toFixed(1)}%)`;
-    });
+  // Emojis Fluent 3D, da Microsoft (licença MIT): iguais em qualquer aparelho. Se a imagem não vier, fica o emoji do sistema.
+  const FLUENT = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
+  const EMO = { '👏': '1f44f', '🔥': '1f525', '😂': '1f602', '❤️': '2764-fe0f', '🧀': '1f9c0' };
+  function emoji(e) {
+    const im = new Image(); im.alt = e; im.draggable = false;
+    im.onerror = () => { const t = document.createElement('span'); t.className = 'txt'; t.textContent = e; if (im.parentNode) im.parentNode.replaceChild(t, im); };
+    im.src = FLUENT + EMO[e] + '.webp'; return im;
   }
-  function meterRun() {
-    if (meterT) return;
-    meterT = setInterval(() => { meterDraw(); if (meterE <= .34) { clearInterval(meterT); meterT = null; } else meterE = Math.max(.34, meterE - .018); }, 260);
+  // Mãos batendo palma: batem durante os aplausos e de novo a cada reação do celular, que aparece em volta delas
+  const SPOTS = [[-14, 62], [88, -8], [97, 70], [4, -10], [48, -20], [-20, 26], [94, 30]];
+  let clapN = 0, clapT = null, spotI = 0;
+  function clapSetup() {
+    const box = $('#clap'); box.innerHTML = ''; spotI = 0;
+    const h = emoji('👏'); h.id = 'clapHand'; box.appendChild(h);
+    ['❤️', '😂', '🔥'].forEach((e, i) => setTimeout(() => clapPop(e), 350 + i * 220));
+  }
+  function clapPop(e) {
+    if (!partyOn) return;
+    const i = spotI++ % SPOTS.length, box = $('#clap'), old = box.querySelector('[data-i="' + i + '"]'); if (old) old.remove();
+    const d = document.createElement('div'); d.className = 'r'; d.dataset.i = i; d.style.left = SPOTS[i][0] + '%'; d.style.top = SPOTS[i][1] + '%';
+    d.appendChild(emoji(e)); box.appendChild(d); void d.offsetWidth; d.classList.add('on');
+  }
+  function clapRun(n) {
+    if (!partyOn || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    clapN = Math.min(48, Math.max(clapN, n));
+    if (!clapT) clapT = setInterval(() => { const h = $('#clapHand'); if (h) h.classList.toggle('hit', clapN % 2 === 0 && clapN > 0); if (clapN-- <= 0) clapStop(); }, 150);
+  }
+  function clapStop() { clearInterval(clapT); clapT = null; clapN = 0; const h = $('#clapHand'); if (h) h.classList.remove('hit'); }
+  // as mãos usam o espaço livre: ao lado do nome ou, com a tela em pé, entre o nome e o painel
+  function placeClap() {
+    const W = innerWidth, dock = $('#party .pdock').getBoundingClientRect().top, up = innerHeight > W, box = $('#clap');
+    const top = up ? ($('#partySub').textContent ? $('#partySub') : $('#partyMsg')).getBoundingClientRect().bottom : 0, left = up ? 0 : W * .62, w = W - left, h = dock - top;
+    const size = Math.min(w * .7, h * .68, 480);
+    box.style.display = size < 64 ? 'none' : '';
+    box.style.width = box.style.height = size + 'px'; box.style.left = left + (w - size) / 2 + 'px'; box.style.top = top + (h - size) / 2 + (up ? 8 : 12) + 'px';
   }
   // dupla: cada nome fica inteiro na sua linha ("Bia" / "e Léo")
   function putName(txt) {
@@ -1379,7 +1406,6 @@
     if (at < 0) { el.textContent = txt; return; }
     [txt.slice(0, at), txt.slice(at + 1)].forEach((t, i) => { if (i) el.append(' '); const e = document.createElement('em'); e.textContent = t; el.append(e); });
   }
-  function meterBump(v, full) { if (!partyOn) return; meterE = full ? v : Math.min(1.05, meterE + v); meterDraw(); meterRun(); }
   // o nome ocupa o maior tamanho que couber, em qualquer tela
   function fitParty() {
     if (!partyOn) return;
@@ -1387,6 +1413,7 @@
     const room = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sub.offsetHeight - 14;
     let fs = Math.min(innerHeight * .4, innerWidth * (innerHeight > innerWidth ? .4 : .2), 420);
     for (; fs > 26; fs *= .93) { h.style.fontSize = fs + 'px'; if (h.offsetHeight <= room && h.scrollWidth <= h.clientWidth) break; }
+    placeClap();
   }
   window.addEventListener('resize', fitParty);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitParty);
@@ -1423,19 +1450,17 @@
     const who = current.singer2 ? `${current.singer} e ${current.singer2}` : current.singer;
     const cheerMsg = pickCheer(who, !!current.singer2), cheerSub = `${current.title}${current.artist ? ' · ' + current.artist : ''}`;
     $('#party').classList.remove('hidden'); $('#controls').classList.add('hidden'); document.body.classList.add('party-on');
-    playCheer(); $('#pName').textContent = ''; meterBump(1.05, true);
+    playCheer(); $('#pName').textContent = ''; clapSetup(); clapRun(38);
     // a fila pode mudar durante os aplausos: tudo é refeito a cada segundo. Sem ninguém na fila, 10 s bastam.
-    let passed = 0, ticks = 0;
+    let passed = 0, ticks = 0, shownMsg = '';
     const put = (id, txt) => { const el = $(id); if (el.textContent !== txt) el.textContent = txt; };
     const draw = () => {
       const n = queue[0], hold = !!n && !gapSecs(), left = (n ? gapSecs() : 10) - passed;
       // no modo clique, os aplausos dão lugar à chamada de quem canta agora
       const call = hold && ticks >= 6, name = whoName(n);
       const msg = !call ? cheerMsg : !name ? ['', 'Quem canta agora?', ''] : [' ', `${name},`, n.singer2 ? ' é a vez de vocês' : ' é a sua vez'];
-      const was = $('#partyMsg').textContent + $('#partySub').textContent;
       put('#pPre', msg[0].trim() && msg[0] + ' '); putName(msg[1]); put('#pPost', msg[2] && ' ' + msg[2].trim());
       put('#partySub', call ? '' : cheerSub); // na chamada, a música já está no painel
-      if ($('#partyMsg').textContent + $('#partySub').textContent !== was) fitParty();
       const skip = $('#partySkip'), came = !!n && skip.classList.contains('hidden');
       skip.classList.toggle('hidden', !n); put('#partySkipTxt', hold ? 'Começar' : 'Começar agora');
       if (came && document.body.classList.contains('tv') && $$('.drawer').every(d => d.classList.contains('hidden'))) skip.focus({ preventScroll: true });
@@ -1444,6 +1469,7 @@
       put('#partyNextWho', !n ? '' : call || !whoName(n) ? (n.artist || '') : n.title);
       const secs = Math.max(0, left), clock = secs > 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}s`;
       put('#partyLeft', hold ? 'é só apertar Começar' : `${n ? 'começa' : 'palco livre'} em ${clock}`);
+      const now = [msg, n && n.uid, call].join('|'); if (now !== shownMsg) { shownMsg = now; fitParty(); }
       $('#partyTime').classList.toggle('off', hold);
       $('#partyTime i').style.transform = `translateX(${-100 * (1 - Math.max(0, left - 1) / (n ? gapSecs() || 1 : 10))}%)`;
       return hold ? Infinity : left;
@@ -1460,7 +1486,7 @@
     partyOn = false;
     partyTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); partyTimers = [];
     document.body.classList.remove('party-on');
-    $('#party').classList.add('hidden'); clearInterval(meterT); meterT = null;
+    $('#party').classList.add('hidden'); clapStop();
     try { cheer.pause(); } catch {}
     $('#controls').classList.remove('hidden'); broadcastState();
     if (goNext && queue.length) next(true);
@@ -1762,15 +1788,18 @@
   };
 
   const REACTS = ['👏', '🔥', '😂', '❤️', '🧀'];
+  if (!REMOTE) setTimeout(() => REACTS.forEach(e => emoji(e)), 4000); // já deixa as imagens prontas
   function spawnReact(e) {
-    meterBump(.3);
-    const layer = $('#reactLayer'); if (layer.childElementCount > 40) return;
-    const el = document.createElement('span'); el.className = 'emo react'; el.textContent = e;
+    if (partyOn) { clapPop(e); clapRun(8); return; }
+    const lite = document.body.classList.contains('lowfx'), layer = $('#reactLayer'); if (layer.childElementCount > (lite ? 5 : 40)) return;
+    const el = document.createElement('span'); el.className = 'emo react'; el.appendChild(emoji(e));
+    const dx = Math.random() * 140 - 70;
     el.style.left = (4 + Math.random() * 62) + '%';
     el.style.setProperty('--d', (3 + Math.random() * 1.5) + 's');
-    el.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px');
+    el.style.setProperty('--dx', dx + 'px');
     el.style.setProperty('--r', (Math.random() * 50 - 25) + 'deg');
-    layer.appendChild(el); setTimeout(() => el.remove(), 5000);
+    layer.appendChild(el); setTimeout(() => el.remove(), lite ? 3600 : 5000);
+    if (lite) { void el.offsetWidth; el.style.transform = `translate(${dx}px,-${innerHeight + 140}px)`; } // modo leve: só um deslize
   }
   let lastReact = 0;
   function sendReact(e, btn) {
@@ -1854,7 +1883,8 @@
     openAdd(); $('#fSinger').value = store.get('myname', '');
     setRemote('Conectando…');
     $('#reactBar').classList.remove('hidden');
-    $$('#reactBar button').forEach(b => b.onclick = () => sendReact(b.dataset.r, b));
+    const NAMES = { '👏': 'Palmas', '🔥': 'Fogo', '😂': 'Risada', '❤️': 'Coração', '🧀': 'Queijo' };
+    $$('#reactBar button').forEach(b => { b.setAttribute('aria-label', NAMES[b.dataset.r]); b.textContent = ''; b.appendChild(emoji(b.dataset.r)); b.onclick = () => sendReact(b.dataset.r, b); });
     try { if (!window.mqtt) await loadScript(MQTT_SRC); } catch { setRemote('Não consegui carregar a conexão. Verifique a internet.'); return; }
 
     const preferredIdx = Math.min(BROKERS.length - 1, Math.max(0, parseInt(QS.get('b') || '0', 10) || 0));
