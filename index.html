@@ -64,7 +64,7 @@
   :root[data-theme=keijo] .ln.cur{color:#141414}
   :root[data-theme] .brand .jp button:not(.on){opacity:.4}
   :root[data-theme] .brand .jp button:not(.on):hover{opacity:1}
-  body,header,#intro,#party{transition:background-color .4s var(--ease),color .4s var(--ease)}
+  body,header,#intro{transition:background-color .4s var(--ease),color .4s var(--ease)}
   .hero-acts{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
   #tour{position:fixed;inset:0;z-index:45}
   #tour .shade{position:absolute;inset:0;background:rgba(0,0,0,.72)}
@@ -272,7 +272,6 @@
   .qrmini .qrsvg svg{width:120px;height:120px;background:#fff;border-radius:8px;padding:8px;display:block}
   .qrmini span{font-size:15px;font-weight:600;line-height:1.35}
   .qrmini small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:4px}
-  #qrParty{top:auto;bottom:var(--s4)}
   #reactLayer{position:fixed;inset:0;pointer-events:none;z-index:16;overflow:hidden}
   .emo.react{font-size:56px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
   #reactBar{display:flex;gap:8px;margin-top:12px}
@@ -305,16 +304,6 @@
   .seg{display:flex;gap:8px;flex-wrap:wrap}
   .seg .btn.on{background:var(--keijo);color:var(--on-accent);border-color:var(--keijo)}
 
-  #party{position:fixed;inset:0;z-index:14;background:var(--surface);display:flex;align-items:center;padding:0 var(--s5);overflow:hidden}
-  #party .inner{position:relative;z-index:2;max-width:860px}
-  #party h1{font-family:var(--font-display);font-weight:700;font-size:clamp(44px,7vw,104px);line-height:1;letter-spacing:-.03em;margin:var(--s2) 0 var(--s1);color:var(--keijo);animation:pop .5s var(--ease)}
-  #party .sub{font-size:20px;color:var(--muted);margin:0 0 var(--s4)}
-  #party .nextcard{display:inline-flex;flex-direction:column;gap:4px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s2) var(--s3);margin-bottom:var(--s3);min-width:320px}
-  #party .nextcard b{font-family:var(--font-display);font-weight:700;font-size:26px}
-  #party .nextcard span{color:var(--muted);font-size:15px}
-  #party .nextcard .label{font-size:13px}
-  #party .row2{display:flex;gap:var(--s1);align-items:center;flex-wrap:wrap}
-  #party .left{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;margin-left:var(--s1)}
   .emo{position:absolute;bottom:-60px;font-size:44px;z-index:1;pointer-events:none;animation:rise var(--d,3.5s) ease-out forwards}
   /* palco: o vídeo de karaokê ocupa a tela toda, com a letra que já vem sincronizada nele */
   body.vid #lyrics{visibility:hidden}
@@ -332,23 +321,57 @@
   body.idle #qrLive{top:var(--s3)}
   @media (min-width:861px){body.onair:not(.waiting):not(.party-on):not(.intro-on):not(.remote) #qrLive.ready{display:block}}
   /* momentos da festa (sua vez e aplausos): a cor da marca toma a tela */
-  #intro,#party{background:var(--keijo);color:var(--on-accent)}
-  #intro h1,#party h1,#intro .sub,#party .sub,#intro .sub small,#party .left,#intro .tag{color:var(--on-accent)}
+  #intro{background:var(--keijo);color:var(--on-accent)}
+  #intro h1,#intro .sub,#intro .sub small,#intro .tag{color:var(--on-accent)}
   #intro .prog,#intro .tag::before{background:var(--on-accent)}
-  #intro .bars span,#party .bars span{background:var(--on-accent)}
-  #intro .bars span:nth-child(2),#party .bars span:nth-child(2){background:var(--coalho)}
-  #intro .bars span:nth-child(3),#party .bars span:nth-child(3){background:#c8321a}
-  :root[data-theme=coalho] #intro .bars span:nth-child(3),:root[data-theme=coalho] #party .bars span:nth-child(3){background:#24456b}
-  :root[data-theme=keijo] #intro .bars span:nth-child(3),:root[data-theme=keijo] #party .bars span:nth-child(3){background:var(--cera)}
-  #party .nextcard,#party .qrmini{border:0;color:var(--ink)}
-  #party .btn{background:transparent;border-color:currentColor;color:var(--on-accent)}
-  #party .btn.primary{background:var(--on-accent);border-color:var(--on-accent);color:var(--keijo)}
-  body.tv #party :focus{outline-color:var(--on-accent)!important}
+  #intro .bars span{background:var(--on-accent)}
+  #intro .bars span:nth-child(2){background:var(--coalho)}
+  #intro .bars span:nth-child(3){background:#c8321a}
+  :root[data-theme=coalho] #intro .bars span:nth-child(3){background:#24456b}
+  :root[data-theme=keijo] #intro .bars span:nth-child(3){background:var(--cera)}
+  /* Aplausos: nome gigante, medidor de palmas feito de Barras e um painel com quem vem a seguir.
+     Só anima transform, em 9 elementos, pra rodar liso em projetor fraco. */
+  #party{position:fixed;inset:0;z-index:14;background:var(--keijo);color:var(--on-accent);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:var(--s3)}
+  #party .hero{position:relative;z-index:2;flex:1;min-height:0;width:62%;display:flex;flex-direction:column;justify-content:center;padding:0 var(--s2) var(--s2)}
+  #party h1{font-family:var(--font-display);font-weight:700;font-size:120px;line-height:.98;letter-spacing:-.035em;margin:0;flex:none;color:var(--on-accent)}
+  #party h1 small{display:block;font-size:.4em;line-height:1.1;letter-spacing:-.025em}
+  #party h1 small:empty{display:none}
+  #party h1 span{display:block;padding-bottom:.06em}
+  #party h1 span em{font-style:normal;display:inline-block}
+  #party .sub{flex:none;font-size:24px;font-weight:500;line-height:1.3;margin:12px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #party .meter{position:absolute;z-index:1;top:0;bottom:56px;right:40px;width:32%;display:flex;gap:12px;overflow:hidden}
+  #party .meter i{flex:1;height:100%;border-radius:999px;background:var(--on-accent);transform:translateY(74%);transition:transform .28s ease-out;will-change:transform}
+  #party .meter i:nth-child(3n+2){background:var(--coalho)}
+  #party .meter i:nth-child(5){background:#c8321a}
+  :root[data-theme=coalho] #party .meter i:nth-child(5){background:#24456b}
+  :root[data-theme=keijo] #party .meter i:nth-child(5){background:var(--cera)}
+  #party .pdock{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:24px;background:var(--surface);color:var(--ink);border-radius:28px;padding:20px 24px 34px;overflow:hidden}
+  #party .next{flex:1;min-width:0}
+  #party .when{margin:0;font-size:17px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+  #party .when span+span{margin-left:12px}
+  #party .next b{display:block;font-family:var(--font-display);font-weight:700;font-size:40px;line-height:1.2;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #party .song{margin:0;font-size:19px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #party .song:empty{display:none}
+  #party .acts{flex:none;display:flex;gap:12px}
+  #party .acts .btn{min-height:52px;padding:0 24px;font-size:17px}
+  #party .qr{flex:none;width:112px;text-align:center;font-size:13px;font-weight:600;line-height:1.2}
+  #party .qr svg{display:block;width:100%;height:auto;background:#fff;border-radius:12px;padding:6px;margin-bottom:6px}
+  #party .pdock .time{margin:0;position:absolute;left:24px;right:24px;bottom:14px;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+  #party .time i{display:block;height:100%;border-radius:999px;background:var(--keijo);transition:transform 1s linear}
+  #party .time.off{visibility:hidden}
+  body.party-on #toast{bottom:auto;top:20px}
+  @media (orientation:landscape){body.party-on #toast{left:auto;right:24px;transform:none}}
+  /* TV grande: tudo do painel cresce junto */
+  @media (min-width:1500px) and (min-height:800px){#party{padding:36px}#party .meter{right:60px;bottom:90px}#party .hero{padding:0 24px 24px}#party .sub{font-size:36px;margin-top:20px}#party .pdock{border-radius:40px;padding:30px 36px 52px}#party .when{font-size:25px}#party .next b{font-size:58px}#party .song{font-size:28px}#party .acts .btn{min-height:76px;padding:0 36px;font-size:25px}#party .qr{width:168px;font-size:19px}#party .pdock .time{left:36px;right:36px;bottom:22px;height:12px}}
+  /* telas baixas: projetor (960x540) e celular deitado */
+  @media (max-height:600px){#party{padding:16px}#party .meter{bottom:44px}#party .when{font-size:16px}#party .song{font-size:17px}#party .pdock{border-radius:22px;padding:14px 20px 28px}#party .next b{font-size:28px}#party .sub{font-size:18px;margin-top:8px}#party .qr{width:92px;font-size:12px}#party .acts .btn{min-height:46px;padding:0 20px;font-size:16px}}
+  @media (max-height:440px){#party{padding:12px}#party .pdock{padding:10px 16px 22px}#party .pdock .time{bottom:9px;height:6px}#party .next b{font-size:22px}#party .song,#party .when{font-size:14px}#party .sub{font-size:15px;margin-top:4px}}
+  @media (max-width:860px){#party .qr{display:none}}
+  /* em pé: celular e tablet */
+  @media (orientation:portrait){#party{padding:16px}#party .hero{width:100%;flex:none;height:46%;padding:72px 8px 0;justify-content:flex-start}#party .meter{top:50%;left:24px;right:24px;width:auto}#party .pdock{flex-wrap:wrap}}
+  @media (orientation:portrait) and (max-width:600px){#party .meter{left:16px;right:16px;bottom:150px}#party .pdock{display:block}#party .pdock .acts{margin:16px 0 0}#party .acts .btn{flex:1 1 auto;justify-content:center;padding:0 12px}#party .next b{font-size:30px}#party .sub{font-size:18px}}
   body.party-on #stage > header{opacity:0;pointer-events:none}
-  .bit{height:16px;border-radius:var(--pill)}
   @keyframes rise{0%{transform:translate(0,0) rotate(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx,0px),-110vh) rotate(var(--r,0deg)) scale(1.15);opacity:0}}
-  @keyframes pop{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:1}}
-  @media (max-width:860px){#party{padding:0 var(--s2);align-items:flex-start;padding-top:96px}#party .nextcard{min-width:0;width:100%}}
   #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 20px;border-radius:var(--pill);font-weight:600;font-size:14px;z-index:50;transition:opacity .3s var(--ease);pointer-events:none}
   #banner{position:fixed;top:64px;left:var(--s3);right:var(--s3);z-index:25;background:var(--cera);color:var(--maturado);border-radius:var(--r-md);padding:12px 16px;font-size:14px;line-height:1.45}
   #banner b{font-weight:600}
@@ -541,18 +564,23 @@
   </div>
 </aside>
 
-<div id="party" class="hidden" aria-live="polite">
-  <div class="qrmini hidden" id="qrParty"><div class="qrsvg"></div><span>Quer cantar também?<small>Aponte a câmera e entre na fila</small></span></div>
-  <div class="inner">
-    <div class="bars"><span style="width:96px"></span><span style="width:56px"></span><span style="width:24px"></span></div>
-    <h1 id="partyMsg"></h1>
+<div id="party" class="hidden">
+  <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hero" aria-live="polite">
+    <h1 id="partyMsg"><small id="pPre"></small><span id="pName"></span><small id="pPost"></small></h1>
     <p class="sub" id="partySub"></p>
-    <div class="nextcard" id="partyNext"><span class="label">A seguir</span><b id="partyNextTitle"></b><span id="partyNextWho"></span></div>
-    <div class="row2">
+  </div>
+  <div class="pdock">
+    <div class="next">
+      <p class="when"><span id="partyLabel"></span><span id="partyLeft"></span></p>
+      <b id="partyNextTitle"></b><p class="song" id="partyNextWho"></p>
+    </div>
+    <div class="acts">
       <button class="btn primary" id="partySkip"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span id="partySkipTxt">Começar agora</span></button>
       <button class="btn" id="partyAdd">+ Música</button>
-      <span class="left" id="partyLeft"></span>
     </div>
+    <div class="qr hidden" id="qrParty"><div class="qrsvg"></div><span>Entre na fila</span></div>
+    <div class="time" id="partyTime"><i></i></div>
   </div>
 </div>
 
@@ -1330,32 +1358,72 @@
       if (p && p.catch) p.catch(() => playApplause(6));
     } catch { playApplause(6); }
   }
-  // chuva de Barras, o grafismo da marca; sobe só pela direita pra não passar por cima do nome
-  function spawnBars(secs) {
-    const box = $('#party'), set = ['var(--on-accent)', 'var(--on-accent)', 'var(--coalho)', '#c8321a'];
-    const from = innerWidth > 860 ? 66 : 0;
-    const iv = setInterval(() => {
-      const e = document.createElement('span'); e.className = 'emo bit';
-      e.style.background = set[Math.floor(Math.random() * set.length)];
-      e.style.width = [24, 56, 96][Math.floor(Math.random() * 3)] + 'px';
-      e.style.left = (from + Math.random() * (94 - from)) + '%';
-      e.style.setProperty('--d', (2.6 + Math.random() * 2) + 's');
-      e.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
-      e.style.setProperty('--r', (Math.random() * 60 - 30) + 'deg');
-      box.appendChild(e); setTimeout(() => e.remove(), 5000);
-    }, 110);
-    partyTimers.push(iv, setTimeout(() => clearInterval(iv), secs * 1000));
+  // Medidor de palmas: sobe com os aplausos, desce sozinho e pula a cada reação mandada do celular
+  const METER = [.45, .7, .56, .88, .64, 1, .74, .9, .58];
+  let meterE = 0, meterT = null;
+  function meterDraw() {
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $$('#meter i').forEach((el, i) => {
+      const jit = calm ? 1 : 1 - Math.random() * .34 * Math.min(1, meterE);
+      el.style.transform = `translateY(${(100 - Math.min(96, 26 + 70 * METER[i] * jit * meterE)).toFixed(1)}%)`;
+    });
+  }
+  function meterRun() {
+    if (meterT) return;
+    meterT = setInterval(() => { meterDraw(); if (meterE <= .34) { clearInterval(meterT); meterT = null; } else meterE = Math.max(.34, meterE - .018); }, 260);
+  }
+  // dupla: cada nome fica inteiro na sua linha ("Bia" / "e Léo")
+  function putName(txt) {
+    const el = $('#pName'); if (el.textContent === txt) return;
+    el.textContent = ''; const at = txt.indexOf(' e ');
+    if (at < 0) { el.textContent = txt; return; }
+    [txt.slice(0, at), txt.slice(at + 1)].forEach((t, i) => { if (i) el.append(' '); const e = document.createElement('em'); e.textContent = t; el.append(e); });
+  }
+  function meterBump(v, full) { if (!partyOn) return; meterE = full ? v : Math.min(1.05, meterE + v); meterDraw(); meterRun(); }
+  // o nome ocupa o maior tamanho que couber, em qualquer tela
+  function fitParty() {
+    if (!partyOn) return;
+    const hero = $('#party .hero'), h = $('#partyMsg'), sub = $('#partySub'), cs = getComputedStyle(hero);
+    const room = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sub.offsetHeight - 14;
+    let fs = Math.min(innerHeight * .4, innerWidth * (innerHeight > innerWidth ? .4 : .2), 420);
+    for (; fs > 26; fs *= .93) { h.style.fontSize = fs + 'px'; if (h.offsetHeight <= room && h.scrollWidth <= h.clientWidth) break; }
+  }
+  window.addEventListener('resize', fitParty);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitParty);
+  // As 15 saudações: [antes do nome, depois do nome, versão pra dupla (antes, depois), sem nome]
+  const CHEERS = [
+    ['Mandou bem,', '', 'Mandaram bem,', '', 'Mandou bem'],
+    ['Que voz,', '', 'Que dupla,', '', 'Que voz'],
+    ['Palmas pra', '', 'Palmas pra', '', 'Merece palmas'],
+    ['', 'arrasou', '', 'arrasaram', 'Arrasou'],
+    ['', 'cantou com vontade', '', 'cantaram com vontade', 'Cantou com vontade'],
+    ['', 'se garantiu', '', 'se garantiram', 'Se garantiu'],
+    ['', 'foi até o fim', '', 'foram até o fim', 'Foi até o fim'],
+    ['', 'nasceu pra isso', '', 'nasceram pra isso', 'Nasceu pra isso'],
+    ['Pode agradecer,', '', 'Podem agradecer,', '', 'Pode agradecer'],
+    ['Agora respira,', '', 'Agora respirem,', '', 'Agora respira'],
+    ['Bebe uma água,', '', 'Bebam uma água,', '', 'Bebe uma água'],
+    ['Passa o microfone,', '', 'Passem o microfone,', '', 'Passa o microfone'],
+    ['Essa ficou boa,', '', 'Essa ficou boa,', '', 'Essa ficou boa'],
+    ['Até o vizinho ouviu,', '', 'Até o vizinho ouviu,', '', 'Até o vizinho ouviu'],
+    ['Já pode pedir bis,', '', 'Já podem pedir bis,', '', 'Já pode pedir bis']
+  ];
+  // sorteio sem repetir: só volta a primeira depois que saírem as 15
+  function pickCheer(who, two) {
+    let bag = (store.get('cheers', []) || []).filter(i => CHEERS[i]);
+    if (!bag.length) bag = CHEERS.map((_, i) => i);
+    const c = CHEERS[bag.splice(Math.floor(Math.random() * bag.length), 1)[0]];
+    store.set('cheers', bag);
+    return who ? (two ? [c[2], who, c[3]] : [c[0], who, c[1]]) : ['', c[4], ''];
   }
   function celebrate() {
     if (!current || partyOn) return;
     partyOn = true;
     store.set('sung', sungToday().concat(Date.now()).slice(-200));
     const who = current.singer2 ? `${current.singer} e ${current.singer2}` : current.singer;
-    const msgs = who ? [`Mandou bem, ${who}`, `Que voz, ${who}`, `Aplausos pra ${who}`, (current.singer2 ? `${who} arrasaram` : `${who} arrasou`), `Essa saiu no ponto, ${who}`]
-                     : ['Mandou bem', 'Que voz', 'Aplausos', 'Arrasou', 'Essa saiu no ponto'];
-    const cheerMsg = msgs[Math.floor(Math.random() * msgs.length)], cheerSub = `${current.title}${current.artist ? ' · ' + current.artist : ''}`;
+    const cheerMsg = pickCheer(who, !!current.singer2), cheerSub = `${current.title}${current.artist ? ' · ' + current.artist : ''}`;
     $('#party').classList.remove('hidden'); $('#controls').classList.add('hidden'); document.body.classList.add('party-on');
-    playCheer(); spawnBars(5.5);
+    playCheer(); $('#pName').textContent = ''; meterBump(1.05, true);
     // a fila pode mudar durante os aplausos: tudo é refeito a cada segundo. Sem ninguém na fila, 10 s bastam.
     let passed = 0, ticks = 0;
     const put = (id, txt) => { const el = $(id); if (el.textContent !== txt) el.textContent = txt; };
@@ -1363,14 +1431,21 @@
       const n = queue[0], hold = !!n && !gapSecs(), left = (n ? gapSecs() : 10) - passed;
       // no modo clique, os aplausos dão lugar à chamada de quem canta agora
       const call = hold && ticks >= 6, name = whoName(n);
-      put('#partyMsg', !call ? cheerMsg : !name ? 'Quem canta agora?' : n.singer2 ? `${name}, é a vez de vocês` : `${name}, é a sua vez`);
-      put('#partySub', call ? `${n.title}${n.artist ? ' · ' + n.artist : ''}` : cheerSub);
-      $('#partyNext').classList.toggle('hidden', !n || call);
+      const msg = !call ? cheerMsg : !name ? ['', 'Quem canta agora?', ''] : [' ', `${name},`, n.singer2 ? ' é a vez de vocês' : ' é a sua vez'];
+      const was = $('#partyMsg').textContent + $('#partySub').textContent;
+      put('#pPre', msg[0].trim() && msg[0] + ' '); putName(msg[1]); put('#pPost', msg[2] && ' ' + msg[2].trim());
+      put('#partySub', call ? '' : cheerSub); // na chamada, a música já está no painel
+      if ($('#partyMsg').textContent + $('#partySub').textContent !== was) fitParty();
       const skip = $('#partySkip'), came = !!n && skip.classList.contains('hidden');
       skip.classList.toggle('hidden', !n); put('#partySkipTxt', hold ? 'Começar' : 'Começar agora');
       if (came && document.body.classList.contains('tv') && $$('.drawer').every(d => d.classList.contains('hidden'))) skip.focus({ preventScroll: true });
-      if (n) { $('#partyNextTitle').textContent = whoName(n) || n.title; $('#partyNextWho').textContent = whoName(n) ? n.title : (n.artist || ''); }
-      $('#partyLeft').textContent = !n ? 'fila vazia: adicione a próxima música' : hold ? 'sem pressa: só começa quando apertar' : left > 60 ? `começa em ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `começa em ${Math.max(0, left)}s`;
+      put('#partyLabel', !n ? 'Fila vazia' : call ? 'Agora' : 'A seguir');
+      put('#partyNextTitle', !n ? 'Quem canta a próxima?' : call ? n.title : whoName(n) || n.title);
+      put('#partyNextWho', !n ? '' : call || !whoName(n) ? (n.artist || '') : n.title);
+      const secs = Math.max(0, left), clock = secs > 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}s`;
+      put('#partyLeft', hold ? 'é só apertar Começar' : `${n ? 'começa' : 'palco livre'} em ${clock}`);
+      $('#partyTime').classList.toggle('off', hold);
+      $('#partyTime i').style.transform = `translateX(${-100 * (1 - Math.max(0, left - 1) / (n ? gapSecs() || 1 : 10))}%)`;
       return hold ? Infinity : left;
     };
     draw(); broadcastState();
@@ -1385,7 +1460,7 @@
     partyOn = false;
     partyTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); partyTimers = [];
     document.body.classList.remove('party-on');
-    $('#party').classList.add('hidden'); $$('#party .emo').forEach(e => e.remove());
+    $('#party').classList.add('hidden'); clearInterval(meterT); meterT = null;
     try { cheer.pause(); } catch {}
     $('#controls').classList.remove('hidden'); broadcastState();
     if (goNext && queue.length) next(true);
@@ -1688,6 +1763,7 @@
 
   const REACTS = ['👏', '🔥', '😂', '❤️', '🧀'];
   function spawnReact(e) {
+    meterBump(.3);
     const layer = $('#reactLayer'); if (layer.childElementCount > 40) return;
     const el = document.createElement('span'); el.className = 'emo react'; el.textContent = e;
     el.style.left = (4 + Math.random() * 62) + '%';
